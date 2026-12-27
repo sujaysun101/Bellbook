@@ -28,6 +28,8 @@ export default function Home() {
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   function setCtxField(field: keyof HotelContext, value: string) {
+    setMessages([]);
+    setInput("");
     setCtx(c => ({ ...c, [field]: value }));
   }
 
@@ -46,19 +48,21 @@ export default function Home() {
         body: JSON.stringify({
           message: userMsg,
           hotelContext: ctx,
-          conversationHistory: messages.map(m => ({ role: m.role, content: m.content })),
+          conversationHistory: messages.slice(-8),
         }),
       });
       const data = await res.json();
-      setMessages([...newMessages, { role: "assistant", content: data.reply || "I apologize, I am having trouble responding right now." }]);
+      setMessages([...newMessages, { role: "assistant", content: data.reply || data.error }]);
+    } catch {
+      setMessages([...newMessages, { role: "assistant", content: "Connection lost. Contact the front desk directly. No request was submitted." }]);
     } finally {
       setLoading(false);
     }
   }
 
   const SUGGESTED = [
-    "What restaurants do you recommend nearby?",
-    "Can I book a spa treatment for tomorrow morning?",
+    "What time is check-in?",
+    "What amenities are available?",
     "What time is checkout and can I get a late checkout?",
     "I would like to order room service please.",
     "What are the best local attractions?",
@@ -76,7 +80,7 @@ export default function Home() {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setTab("setup")} className="border-stone-600 text-stone-300 hover:bg-stone-800">Hotel Setup</Button>
+            <Button disabled={loading} variant="outline" size="sm" onClick={() => setTab("setup")} className="border-stone-600 text-stone-300 hover:bg-stone-800">Hotel Setup</Button>
             <Button size="sm" onClick={() => setTab("chat")} className="bg-amber-600 hover:bg-amber-700">Guest Concierge</Button>
           </div>
         </div>
@@ -134,7 +138,7 @@ export default function Home() {
                 <div className="text-center py-12">
                   <div className="w-16 h-16 bg-amber-600 rounded-full flex items-center justify-center text-white font-serif text-3xl font-bold mx-auto mb-4">H</div>
                   <p className="text-stone-300 font-serif text-lg">Welcome to {ctx.hotelName}</p>
-                  <p className="text-stone-500 text-sm mt-1">How may I assist you today?</p>
+                  <p className="text-stone-300 text-sm mt-1">Property information only. For reservations or urgent help, contact staff directly.</p>
                   <div className="flex flex-wrap gap-2 justify-center mt-6">
                     {SUGGESTED.map(s => (
                       <button key={s} onClick={() => setInput(s)} className="text-xs bg-stone-800 text-amber-400 border border-stone-700 px-3 py-1.5 rounded-full hover:bg-stone-700">
