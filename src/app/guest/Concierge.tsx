@@ -6,12 +6,10 @@ import type { configuredProperty } from "@/lib/property";
 type Property = NonNullable<ReturnType<typeof configuredProperty>>;
 
 function answer(question: string, property: Property) {
-  const text = question.toLowerCase().replace(/[?.!]+$/, "").trim();
-  if (/\b(fire|emergency|ambulance|unsafe|chest pain|smoke|gas leak|danger)\b/.test(text)) {
-    return "Move to safety and call local emergency services now. Alert staff directly. This page cannot dispatch help.";
-  }
-  if (/^((what time is|when is|what is the) )?check[ -]?out( time)?$/.test(text)) return property.checkOut;
-  if (/^((what time is|when is|what is the) )?check[ -]?in( time)?$/.test(text)) return property.checkIn;
+  const text = question.toLowerCase().replace(/[?.!]+$/, "").trim()
+    .replace(/\s+/g, " ").replace(/^(what|when)['’]s /, "$1 is ");
+  const time = /^(?:(?:what time|when) (?:is|can (?:i|we)) |what is )?(?:the |your )?check[ -]?(in|out)(?: time)?$/.exec(text);
+  if (time) return time[1] === "in" ? property.checkIn : property.checkOut;
   if (/^(amenities|what amenities (are available|do you have|do you offer))$/.test(text)) return property.amenities;
   if (/^(location|where are you located|where is the hotel)$/.test(text)) return property.location;
   if (text === "guest notes") return property.notes;
@@ -53,7 +51,8 @@ export default function Concierge({ property }: { property: Property }) {
           <p className="whitespace-pre-wrap text-lg">{reply || "Please contact the front desk directly. No request has been submitted."}</p>
         </>}
       </div>
-      {phone && <a className="text-amber-300 underline" href={`tel:${phone}`}>Call the front desk · {property.phone}</a>}
+      <p className="mb-4 text-stone-300">In an emergency, move to safety and call local emergency services immediately. This page cannot dispatch help.</p>
+      <a className="text-amber-300 underline" href={`tel:${phone}`}>Call the front desk · {property.phone}</a>
     </main>
   );
 }

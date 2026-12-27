@@ -7,7 +7,7 @@ Bellbook gives guests instant access to published property details. The staff in
 
 ## Routes
 
-Set `BELLBOOK_HOTEL_NAME` to enable the public `/guest` page. Publish guest-facing text using `BELLBOOK_LOCATION`, `BELLBOOK_CHECK_IN`, `BELLBOOK_CHECK_OUT`, `BELLBOOK_AMENITIES` and `BELLBOOK_PUBLIC_NOTES`. Set `BELLBOOK_FRONT_DESK_PHONE` for a direct call link. Restart after changing these values. Guest questions stay in the browser. Requests outside the published facts direct guests to contact staff and do not create inbox tickets.
+Set `BELLBOOK_HOTEL_NAME` and `BELLBOOK_FRONT_DESK_PHONE` (7–15 digits, including the country code for international calls) to enable the public `/guest` page with a direct call link. Publish guest-facing text using `BELLBOOK_LOCATION`, `BELLBOOK_CHECK_IN`, `BELLBOOK_CHECK_OUT`, `BELLBOOK_AMENITIES` and `BELLBOOK_PUBLIC_NOTES`. Restart after changing these values. Guest questions stay in the browser. Requests outside the published facts direct guests to contact staff and do not create inbox tickets.
 
 | Route | Auth | Purpose |
 | --- | --- | --- |
