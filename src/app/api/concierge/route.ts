@@ -1,33 +1,111 @@
 ﻿import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
+import {
+  answerFromHouseBook,
+  DEFAULT_HOUSE_BOOK_SECTIONS,
+  type HouseBookSection,
+} from "@/lib/house-book";
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+interface ConciergeBody {
+  question?: string;
+  message?: string;
+  sections?: HouseBookSection[];
+  hotelContext?: {
+    hotelName?: string;
+    location?: string;
+    amenities?: string;
+    checkIn?: string;
+    checkOut?: string;
+    notes?: string;
+  };
+  propertyProfile?: {
+    innName?: string;
+    location?: string;
+  };
+}
 
 export async function POST(req: NextRequest) {
-  const { message, hotelContext, conversationHistory } = await req.json();
+  let body: ConciergeBody;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
 
-  const messages: Anthropic.Messages.MessageParam[] = [
-    ...(conversationHistory || []),
-    { role: "user", content: message },
-  ];
+  const question = (body.question || body.message || "").trim();
+  if (!question) {
+    return NextResponse.json({ error: "Question is required." }, { status: 400 });
+  }
 
-  const response = await client.messages.create({
-    model: "claude-sonnet-4-6",
-    max_tokens: 1024,
-    system: `You are an expert, warm, and professional hotel concierge at ${hotelContext.hotelName || "The Grand Hotel"}, located in ${hotelContext.location || "a beautiful destination"}.
+  const sections: HouseBookSection[] = Array.isArray(body.sections)
+    ? body.sections
+    : DEFAULT_HOUSE_BOOK_SECTIONS;
 
-Your personality: Warm, knowledgeable, attentive, and always eager to make the guest stay exceptional. You speak in a refined but approachable tone.
+  // Always ground deterministically against the House Book FIRST.
+  const groundedResult = answerFromHouseBook(question, sections);
 
-Hotel amenities: ${hotelContext.amenities || "Pool, spa, fitness center, restaurant, room service, concierge desk"}
-Check-in: ${hotelContext.checkIn || "3:00 PM"}, Check-out: ${hotelContext.checkOut || "11:00 AM"}
-Special notes: ${hotelContext.notes || ""}
+  // Strict Silence Guard: never invoke an LLM when the House Book is silent.
+  if (groundedResult.silent) {
+    return NextResponse.json({
+      ...groundedResult,
+      reply: groundedResult.draftReply,
+      usedLlm: false,
+    });
+  }
 
-You help guests with: local restaurant recommendations, transportation, room service orders, spa bookings, local attractions, hotel amenities, and any special requests. Always offer to help with follow-up needs. Keep responses concise but warm.`,
-    messages,
+  // Optional warm draft polishing via Anthropic when API key is configured.
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (apiKey) {
+    try {
+      const client = new Anthropic({ apiKey });
+      const innName =
+        body.propertyProfile?.innName ||
+        body.hotelContext?.hotelName ||
+        "the inn";
+      const location =
+        body.propertyProfile?.location ||
+        body.hotelContext?.location ||
+        "";
+      const citedContext = groundedResult.citations
+        .map((c) => {
+          const sec = sections.find((s) => s.id === c.id);
+          return `[${c.id}] ${sec?.title ?? c.title}: ${sec?.body ?? ""}`;
+        })
+        .join("\n");
+
+      const response = await client.messages.create({
+        model: "claude-sonnet-4-6",
+        max_tokens: 400,
+        system: `You draft concise, warm boutique-inn concierge replies for ${innName}${location ? ` in ${location}` : ""}.
+
+CRITICAL RULES:
+- Use ONLY facts explicitly stated in the cited House Book sections below.
+- Include the inline citation IDs (for example [HB-02]) right after facts taken from each section.
+- Do NOT invent discounts, refunds, guarantees, times, or local recommendations.
+- Keep the reply to 2-4 warm sentences suitable for staff review before sending.
+
+Cited House Book sections:
+${citedContext}`,
+        messages: [{ role: "user", content: question }],
+      });
+
+      const content = response.content[0];
+      if (content && content.type === "text" && content.text.trim()) {
+        return NextResponse.json({
+          ...groundedResult,
+          draftReply: content.text.trim(),
+          reply: content.text.trim(),
+          usedLlm: true,
+        });
+      }
+    } catch {
+      // Fall back cleanly to the deterministic grounded draft if the LLM call fails.
+    }
+  }
+
+  return NextResponse.json({
+    ...groundedResult,
+    reply: groundedResult.draftReply,
+    usedLlm: false,
   });
-
-  const content = response.content[0];
-  if (content.type !== "text") return NextResponse.json({ error: "Unexpected response" }, { status: 500 });
-
-  return NextResponse.json({ reply: content.text });
 }
