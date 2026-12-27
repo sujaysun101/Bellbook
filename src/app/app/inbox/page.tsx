@@ -148,7 +148,7 @@ function InboxContent() {
       question: q,
       receivedAt: "Just now",
       status: silent ? "silent" : "draft",
-      draftReply,
+      draftReply: silent ? "" : draftReply,
       citations,
       grounded,
       silent,
@@ -532,6 +532,7 @@ function InboxContent() {
                 </div>
                 <Textarea
                   id="draft-reply"
+                  placeholder={selectedThread.silent ? "Write a verified reply for the guest" : undefined}
                   rows={5}
                   value={draftEditor}
                   onChange={(e) => setDraftEditor(e.target.value)}
