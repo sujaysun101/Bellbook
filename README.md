@@ -1,4 +1,10 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bellbook
+
+Set `BELLBOOK_HOTEL_NAME` for a guest deployment. The server supplies the property profile and guests open directly into chat. Without a name the application opens the editable staff preview with sample data.
+
+Configure `BELLBOOK_LOCATION`, `BELLBOOK_CHECK_IN`, `BELLBOOK_CHECK_OUT`, `BELLBOOK_AMENITIES` and `BELLBOOK_PUBLIC_NOTES` with guest-facing text only. Keep each value under 2,000 characters. Restart after changing configuration.
+
+Common prompts work directly from property details. Setting `ANTHROPIC_API_KEY` enables AI replies to other questions and sends property details and recent messages to Anthropic. The concierge directs bookings and urgent requests to staff. Staff must receive those requests separately.
 
 ## Getting Started
 

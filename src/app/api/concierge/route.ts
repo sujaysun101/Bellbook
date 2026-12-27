@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
+import { configuredProperty } from "@/lib/property";
 
 const desk = "Please contact the front desk directly. No request has been submitted.";
 
@@ -9,7 +10,7 @@ function answer(reply: string) {
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
-  const context = body?.hotelContext;
+  const context = configuredProperty() ?? body?.hotelContext;
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   const fields = ["hotelName", "location", "amenities", "checkIn", "checkOut", "notes"];
   if (!message || message.length > 1500 || !context ||
