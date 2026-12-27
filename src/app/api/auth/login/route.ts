@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
   }
 
   const user = findUserByEmail(email);
-  if (!user || !verifyPassword(password, user.passwordHash)) {
+  if (!user?.passwordHash || !verifyPassword(password, user.passwordHash)) {
     return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
   }
 

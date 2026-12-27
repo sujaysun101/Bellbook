@@ -15,7 +15,7 @@ export interface StoredUser {
   name: string;
   innName: string;
   role: "innkeeper" | "demo";
-  passwordHash: string;
+  passwordHash: string | null;
   createdAt: string;
 }
 
@@ -43,7 +43,6 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 }
 
 export const DEMO_USER_EMAIL = "demo@bellbook.inn";
-export const DEMO_USER_PASSWORD = "bellbook-demo-innkeeper";
 
 function getUserStore(): Map<string, StoredUser> {
   const g = globalThis as unknown as { __bellbookUsers?: Map<string, StoredUser> };
@@ -55,7 +54,7 @@ function getUserStore(): Map<string, StoredUser> {
       name: "Demo Innkeeper",
       innName: "Cedar & Salt Inn",
       role: "demo",
-      passwordHash: hashPassword(DEMO_USER_PASSWORD),
+      passwordHash: null,
       createdAt: "2026-12-27T00:00:00.000Z",
     });
     g.__bellbookUsers = map;
@@ -102,7 +101,7 @@ export function getDemoUser(): StoredUser {
     name: "Demo Innkeeper",
     innName: "Cedar & Salt Inn",
     role: "demo",
-    passwordHash: hashPassword(DEMO_USER_PASSWORD),
+    passwordHash: null,
     createdAt: "2026-12-27T00:00:00.000Z",
   };
   store.set(DEMO_USER_EMAIL, demo);
