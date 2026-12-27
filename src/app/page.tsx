@@ -182,6 +182,11 @@ export default function Home() {
           </div>
         )}
       </main>
+      <footer className="px-6 pb-6">
+        <p className="max-w-5xl mx-auto text-center text-xs text-stone-500">
+          Powered by Bellbook — a guest concierge for small inns that answers from the property&apos;s own information, in draft mode for staff review.
+        </p>
+      </footer>
     </div>
   );
 }

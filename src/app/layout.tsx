@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Hotel Concierge AI",
-  description: "AI-powered luxury hotel concierge for exceptional guest experiences",
+  title: "Bellbook",
+  description: "A guest concierge for small inns that answers from the property's own information, in draft mode for staff review",
 };
 
 export default function RootLayout({
