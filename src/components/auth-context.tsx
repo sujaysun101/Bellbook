@@ -3,12 +3,14 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
+export type UserRole = "admin" | "staff" | "viewer";
+
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   innName: string;
-  role: "innkeeper" | "demo";
+  role: UserRole;
 }
 
 interface AuthContextValue {
