@@ -48,10 +48,10 @@ export default function Concierge({ property }: { property: Property }) {
       <div role="status" className="my-6 break-words">
         {question && <>
           <p className="mb-2 text-stone-400">{question}</p>
-          <p className="whitespace-pre-wrap text-lg">{reply || "Please contact the front desk directly. No request has been submitted."}</p>
+          <p className="whitespace-pre-wrap text-lg">{reply || "In an emergency, move to safety and call local emergency services immediately. For other requests, contact the front desk directly. No request has been submitted."}</p>
         </>}
       </div>
-      <p className="mb-4 text-stone-300">In an emergency, move to safety and call local emergency services immediately. This page cannot dispatch help.</p>
+      {(!question || reply) && <p className="mb-4 text-stone-300">In an emergency, move to safety and call local emergency services immediately. This page cannot dispatch help.</p>}
       <a className="text-amber-300 underline" href={`tel:${phone}`}>Call the front desk · {property.phone}</a>
     </main>
   );

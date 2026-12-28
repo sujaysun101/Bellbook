@@ -1,12 +1,24 @@
 export const SESSION_COOKIE_NAME = "bellbook_session";
 
+export type UserRole = "admin" | "staff" | "viewer";
+
 export interface SessionPayload {
   id: string;
   email: string;
   name: string;
   innName: string;
-  role: "innkeeper" | "demo";
+  role: UserRole;
   exp: number;
+}
+
+export function normalizeRole(role: unknown): UserRole | null {
+  if (role === "admin" || role === "staff" || role === "viewer") {
+    return role;
+  }
+  // Backwards compatibility for pre-RBAC signed tokens
+  if (role === "innkeeper") return "staff";
+  if (role === "demo") return "viewer";
+  return null;
 }
 
 const DEV_FALLBACK_SECRET = "bellbook-dev-secret-change-in-production-32chars";
@@ -86,12 +98,15 @@ export async function verifySessionTokenEdge(
 
     if (Date.now() > payload.exp) return null;
 
+    const role = normalizeRole(payload.role);
+    if (!role) return null;
+
     return {
       id: payload.id,
       email: payload.email,
       name: payload.name,
       innName: payload.innName || "Cedar & Salt Inn",
-      role: payload.role === "demo" ? "demo" : "innkeeper",
+      role,
       exp: payload.exp,
     };
   } catch {
