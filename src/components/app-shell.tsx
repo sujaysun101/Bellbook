@@ -13,6 +13,7 @@ import {
   LogOutIcon,
   MenuIcon,
   SettingsIcon,
+  ShieldCheckIcon,
   XIcon,
 } from "@/lib/icons";
 import { loadPropertyProfile } from "@/lib/storage";
@@ -23,6 +24,12 @@ const NAV_ITEMS = [
   { href: "/app/inbox", label: "Guest Inbox", icon: InboxIcon, exact: false },
   { href: "/app/settings", label: "Settings", icon: SettingsIcon, exact: false },
 ];
+
+const ROLE_BADGE_LABELS: Record<string, string> = {
+  admin: "Admin",
+  staff: "Staff",
+  viewer: "Viewer",
+};
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -42,6 +49,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string, exact: boolean) =>
     exact ? pathname === href : pathname.startsWith(href);
 
+  const visibleNavItems =
+    user?.role === "admin"
+      ? [
+          ...NAV_ITEMS,
+          { href: "/app/admin", label: "Admin", icon: ShieldCheckIcon, exact: false },
+        ]
+      : NAV_ITEMS;
+
   const navContent = (
     <div className="flex flex-col h-full">
       <div className="px-5 py-5 border-b border-stone-800/80">
@@ -49,7 +64,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <nav className="flex-1 px-3 py-4 space-y-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
+        {visibleNavItems.map(({ href, label, icon: Icon, exact }) => {
           const active = isActive(href, exact);
           return (
             <Link
@@ -144,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-3 shrink-0">
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-400 text-xs font-medium">
-              {user?.role === "demo" ? "Demo Innkeeper" : "Innkeeper"}
+              {user?.role ? ROLE_BADGE_LABELS[user.role] ?? "Staff" : "Staff"}
             </span>
             <div className="text-right hidden md:block">
               <p className="text-xs font-medium text-stone-200">

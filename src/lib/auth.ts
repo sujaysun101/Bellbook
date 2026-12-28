@@ -2,19 +2,21 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getAuthSecret,
+  normalizeRole,
   SESSION_COOKIE_NAME,
   type SessionPayload,
+  type UserRole,
 } from "./auth-edge";
 
 export { SESSION_COOKIE_NAME };
-export type { SessionPayload };
+export type { SessionPayload, UserRole };
 
 export interface StoredUser {
   id: string;
   email: string;
   name: string;
   innName: string;
-  role: "innkeeper" | "demo";
+  role: UserRole;
   passwordHash: string;
   createdAt: string;
 }
@@ -44,23 +46,114 @@ export function verifyPassword(password: string, storedHash: string): boolean {
 
 export const DEMO_USER_EMAIL = "demo@bellbook.inn";
 export const DEMO_USER_PASSWORD = "bellbook-demo-innkeeper";
+const ENV_ADMIN_USER_ID = "user-env-admin";
+
+interface GlobalAuthState {
+  __bellbookUsers?: Map<string, StoredUser>;
+  __bellbookAdminFingerprint?: string;
+}
+
+function getAuthState(): GlobalAuthState {
+  return globalThis as unknown as GlobalAuthState;
+}
 
 function getUserStore(): Map<string, StoredUser> {
-  const g = globalThis as unknown as { __bellbookUsers?: Map<string, StoredUser> };
-  if (!g.__bellbookUsers) {
+  const state = getAuthState();
+  if (!state.__bellbookUsers) {
     const map = new Map<string, StoredUser>();
     map.set(DEMO_USER_EMAIL, {
       id: "user-demo-innkeeper",
       email: DEMO_USER_EMAIL,
       name: "Demo Innkeeper",
       innName: "Cedar & Salt Inn",
-      role: "demo",
+      role: "viewer",
       passwordHash: hashPassword(DEMO_USER_PASSWORD),
       createdAt: "2026-12-27T00:00:00.000Z",
     });
-    g.__bellbookUsers = map;
+    state.__bellbookUsers = map;
   }
-  return g.__bellbookUsers;
+  ensureAdminUser(state.__bellbookUsers);
+  return state.__bellbookUsers;
+}
+
+/**
+ * Idempotently seeds the default admin account solely from environment variables.
+ * Never hardcodes a plaintext admin password in source code.
+ */
+export function ensureAdminUser(store?: Map<string, StoredUser>): StoredUser | null {
+  const email = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || "";
+  const name = (process.env.ADMIN_NAME || "").trim() || "Bellbook Admin";
+
+  if (!email || !password) {
+    return null;
+  }
+
+  const state = getAuthState();
+  const targetStore = store ?? state.__bellbookUsers ?? getUserStore();
+  const fingerprint = crypto
+    .createHash("sha256")
+    .update(`${email}\0${password}\0${name}`)
+    .digest("hex");
+
+  const existing = targetStore.get(email);
+  if (
+    existing &&
+    existing.id === ENV_ADMIN_USER_ID &&
+    existing.role === "admin" &&
+    state.__bellbookAdminFingerprint === fingerprint
+  ) {
+    return existing;
+  }
+
+  // Remove stale env-admin entry if ADMIN_EMAIL changed.
+  for (const [key, user] of targetStore.entries()) {
+    if (user.id === ENV_ADMIN_USER_ID && key !== email) {
+      targetStore.delete(key);
+    }
+  }
+
+  const adminUser: StoredUser = {
+    id: ENV_ADMIN_USER_ID,
+    email,
+    name,
+    innName: "Cedar & Salt Inn",
+    role: "admin",
+    passwordHash: hashPassword(password),
+    createdAt: existing?.createdAt || new Date().toISOString(),
+  };
+  targetStore.set(email, adminUser);
+  state.__bellbookAdminFingerprint = fingerprint;
+  return adminUser;
+}
+
+export function getAdminConfigStatus() {
+  return {
+    adminEmailConfigured: Boolean((process.env.ADMIN_EMAIL || "").trim()),
+    adminPasswordConfigured: Boolean(process.env.ADMIN_PASSWORD),
+    adminNameConfigured: Boolean((process.env.ADMIN_NAME || "").trim()),
+    authSecretConfigured: Boolean((process.env.AUTH_SECRET || "").trim()),
+    anthropicApiKeyConfigured: Boolean((process.env.ANTHROPIC_API_KEY || "").trim()),
+  };
+}
+
+export function getRoleCounts(): {
+  total: number;
+  byRole: Record<UserRole, number>;
+} {
+  const store = getUserStore();
+  const byRole: Record<UserRole, number> = {
+    admin: 0,
+    staff: 0,
+    viewer: 0,
+  };
+  for (const user of store.values()) {
+    byRole[user.role] += 1;
+  }
+  return {
+    total: store.size,
+    byRole,
+  };
 }
 
 export function findUserByEmail(email: string): StoredUser | undefined {
@@ -72,6 +165,7 @@ export function createUser(input: {
   name: string;
   innName: string;
   password: string;
+  role?: UserRole;
 }): { user: StoredUser } | { error: string } {
   const normalizedEmail = input.email.trim().toLowerCase();
   const store = getUserStore();
@@ -83,7 +177,7 @@ export function createUser(input: {
     email: normalizedEmail,
     name: input.name.trim(),
     innName: input.innName.trim() || "My Boutique Inn",
-    role: "innkeeper",
+    role: input.role ?? "staff",
     passwordHash: hashPassword(input.password),
     createdAt: new Date().toISOString(),
   };
@@ -92,16 +186,15 @@ export function createUser(input: {
 }
 
 export function getDemoUser(): StoredUser {
-  const existing = getUserStore().get(DEMO_USER_EMAIL);
-  if (existing) return existing;
-  // Should never happen because getUserStore seeds it.
   const store = getUserStore();
+  const existing = store.get(DEMO_USER_EMAIL);
+  if (existing) return existing;
   const demo: StoredUser = {
     id: "user-demo-innkeeper",
     email: DEMO_USER_EMAIL,
     name: "Demo Innkeeper",
     innName: "Cedar & Salt Inn",
-    role: "demo",
+    role: "viewer",
     passwordHash: hashPassword(DEMO_USER_PASSWORD),
     createdAt: "2026-12-27T00:00:00.000Z",
   };
@@ -117,7 +210,9 @@ function toBase64Url(input: string | Buffer): string {
     .replace(/=+$/g, "");
 }
 
-export function signSessionToken(user: Pick<StoredUser, "id" | "email" | "name" | "innName" | "role">): string {
+export function signSessionToken(
+  user: Pick<StoredUser, "id" | "email" | "name" | "innName" | "role">,
+): string {
   const payload: SessionPayload = {
     id: user.id,
     email: user.email,
@@ -134,7 +229,9 @@ export function signSessionToken(user: Pick<StoredUser, "id" | "email" | "name" 
   return `${payloadB64}.${toBase64Url(sig)}`;
 }
 
-export function verifySessionToken(token: string | undefined | null): SessionPayload | null {
+export function verifySessionToken(
+  token: string | undefined | null,
+): SessionPayload | null {
   if (!token) return null;
   const dotIdx = token.indexOf(".");
   if (dotIdx <= 0 || dotIdx === token.length - 1) return null;
@@ -161,12 +258,15 @@ export function verifySessionToken(token: string | undefined | null): SessionPay
     }
     if (Date.now() > payload.exp) return null;
 
+    const role = normalizeRole(payload.role);
+    if (!role) return null;
+
     return {
       id: payload.id,
       email: payload.email,
       name: payload.name,
       innName: payload.innName || "Cedar & Salt Inn",
-      role: payload.role === "demo" ? "demo" : "innkeeper",
+      role,
       exp: payload.exp,
     };
   } catch {
