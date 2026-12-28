@@ -1,11 +1,13 @@
 # Bellbook
 
-**Hallucination-proof guest concierge for small inns.** Bellbook answers strictly from your property's own House Book with inline citations (e.g. `[HB-02]`), explicitly flags **SILENT — Not in House Book** instead of guessing, and enforces **Staff Draft Approval** before any guest message sends.
+Bellbook gives guests instant access to published property details. The staff inbox uses House Book citations, flags missing information and requires approval of drafts.
 
 - **Live Demo:** https://hotel-concierge-ai.vercel.app
 - **Stack:** Next.js 16 (App Router, React 19, TypeScript, Tailwind CSS v4) + Python grounding utilities (`tools/`) + PHP Laravel backend (`server/`)
 
 ## Routes
+
+Set `BELLBOOK_HOTEL_NAME` and `BELLBOOK_FRONT_DESK_PHONE` (7–15 digits, including the country code for international calls) to enable the public `/guest` page with a direct call link. Publish guest-facing text using `BELLBOOK_LOCATION`, `BELLBOOK_CHECK_IN`, `BELLBOOK_CHECK_OUT`, `BELLBOOK_AMENITIES` and `BELLBOOK_PUBLIC_NOTES`. Restart after changing these values. Guest questions stay in the browser. Requests outside the published facts direct guests to contact staff and do not create inbox tickets.
 
 | Route | Auth | Purpose |
 | --- | --- | --- |

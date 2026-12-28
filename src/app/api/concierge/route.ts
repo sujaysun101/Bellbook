@@ -32,7 +32,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const question = (body.question || body.message || "").trim();
+  const input = body?.question || body?.message;
+  const question = typeof input === "string" ? input.trim() : "";
+  if (question.length > 1500) {
+    return NextResponse.json({ error: "Use up to 1,500 characters." }, { status: 400 });
+  }
   if (!question) {
     return NextResponse.json({ error: "Question is required." }, { status: 400 });
   }
@@ -57,7 +61,7 @@ export async function POST(req: NextRequest) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (apiKey) {
     try {
-      const client = new Anthropic({ apiKey });
+      const client = new Anthropic({ apiKey, timeout: 20000, maxRetries: 0 });
       const innName =
         body.propertyProfile?.innName ||
         body.hotelContext?.hotelName ||
@@ -90,7 +94,7 @@ ${citedContext}`,
       });
 
       const content = response.content[0];
-      if (content && content.type === "text" && content.text.trim()) {
+      if (response.stop_reason === "end_turn" && content?.type === "text" && content.text.trim()) {
         return NextResponse.json({
           ...groundedResult,
           draftReply: content.text.trim(),

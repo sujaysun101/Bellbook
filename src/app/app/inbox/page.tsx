@@ -148,7 +148,7 @@ function InboxContent() {
       question: q,
       receivedAt: "Just now",
       status: silent ? "silent" : "draft",
-      draftReply,
+      draftReply: silent ? "" : draftReply,
       citations,
       grounded,
       silent,
@@ -304,6 +304,7 @@ function InboxContent() {
                 required
                 rows={2}
                 value={newQuestion}
+                maxLength={1500}
                 onChange={(e) => setNewQuestion(e.target.value)}
                 placeholder="Ask something in your House Book (or something missing to see SILENT guard)..."
                 className="bg-stone-950 border-stone-700 text-stone-100"
@@ -531,6 +532,7 @@ function InboxContent() {
                 </div>
                 <Textarea
                   id="draft-reply"
+                  placeholder={selectedThread.silent ? "Write a verified reply for the guest" : undefined}
                   rows={5}
                   value={draftEditor}
                   onChange={(e) => setDraftEditor(e.target.value)}

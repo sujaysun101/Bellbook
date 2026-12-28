@@ -1,5 +1,8 @@
 ﻿import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
+import { configuredProperty } from "@/lib/property";
+
+export const dynamic = "force-dynamic";
 import {
   AlertTriangleIcon,
   ArrowRightIcon,
@@ -41,7 +44,7 @@ const PAIN_POINTS = [
     icon: ShieldCheckIcon,
     title: "Human-in-the-loop warmth",
     description:
-      "Boutique guests expect care, not cold corporate scripts. Auto-send stays locked ON so every reply is cited, editable, and approved by staff before sending.",
+      "Staff can edit and approve each House Book draft. Guests can check published facts instantly.",
   },
 ];
 
@@ -64,7 +67,7 @@ const STEPS = [
     step: "03",
     title: "Approve at the front desk",
     description:
-      "Staff reviews, adjusts tone if needed, and clicks Approve & Mark Sent. Nothing reaches a guest without human sign-off.",
+      "Staff reviews each inbox draft, adjusts the tone and clicks Approve & Mark Sent.",
     icon: CheckCircleIcon,
   },
 ];
@@ -130,6 +133,7 @@ export default function LandingPage() {
             </a>
           </nav>
           <div className="flex items-center gap-2.5">
+            {configuredProperty() && <Link href="/guest" className="text-sm text-amber-300">Guest info</Link>}
             <Link
               href="/sign-in"
               className="px-3.5 py-2 rounded-lg text-sm font-medium text-stone-300 hover:text-stone-100 hover:bg-stone-900 transition-colors"
@@ -167,7 +171,7 @@ export default function LandingPage() {
               <p className="text-base sm:text-lg text-stone-400 max-w-xl leading-relaxed">
                 Bellbook answers strictly from your property&apos;s own House Book with
                 inline citations, flags silence when it does not know, and requires staff
-                draft approval before any message sends.
+                approval for every inbox draft.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">

@@ -100,8 +100,7 @@ export function answerFromHouseBook(
   if (qTokens.size === 0 || sections.length === 0) {
     return {
       answer: null,
-      draftReply:
-        "This question is not covered in your House Book. Bellbook has stayed silent so no policy or promise is invented. Please write a reply manually or add a section to your House Book.",
+      draftReply: "",
       citations: [],
       grounded: false,
       silent: true,
@@ -125,8 +124,7 @@ export function answerFromHouseBook(
   if (scored.length === 0) {
     return {
       answer: null,
-      draftReply:
-        "This question is not covered in your House Book. Bellbook has stayed silent so no policy or promise is invented. Please write a reply manually or add a section to your House Book.",
+      draftReply: "",
       citations: [],
       grounded: false,
       silent: true,
@@ -267,8 +265,7 @@ export const DEFAULT_GUEST_THREADS: GuestThread[] = [
     question: "Is there an EV charger on-site for a Tesla Model Y?",
     receivedAt: "28 min ago",
     status: "silent",
-    draftReply:
-      "This question is not covered in your House Book. Bellbook has stayed silent so no policy or promise is invented. Please write a reply manually or add a section to your House Book.",
+    draftReply: "",
     citations: [],
     grounded: false,
     silent: true,

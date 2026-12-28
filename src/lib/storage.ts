@@ -52,7 +52,13 @@ export function loadInboxThreads(userId: string): GuestThread[] {
     window.localStorage.setItem(inboxKey(userId), JSON.stringify(DEFAULT_GUEST_THREADS));
     return DEFAULT_GUEST_THREADS;
   }
-  return safeParse<GuestThread[]>(raw, DEFAULT_GUEST_THREADS);
+  // Older versions put staff instructions in the editable guest reply.
+  const legacyGuidance = "This question is not covered in your House Book. Bellbook has stayed silent so no policy or promise is invented. Please write a reply manually or add a section to your House Book.";
+  return safeParse<GuestThread[]>(raw, DEFAULT_GUEST_THREADS).map(thread =>
+    thread.silent && thread.status !== "approved" && thread.draftReply === legacyGuidance
+      ? { ...thread, draftReply: "" }
+      : thread
+  );
 }
 
 export function saveInboxThreads(userId: string, threads: GuestThread[]): void {
