@@ -21,10 +21,14 @@ export function normalizeRole(role: unknown): UserRole | null {
   return null;
 }
 
-const DEV_FALLBACK_SECRET = "bellbook-dev-secret-change-in-production-32chars";
-
 export function getAuthSecret(): string {
-  return process.env.AUTH_SECRET || DEV_FALLBACK_SECRET;
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (!secret || secret.length < 16) {
+    throw new Error(
+      "AUTH_SECRET environment variable must be set (minimum 16 characters).",
+    );
+  }
+  return secret;
 }
 
 function base64UrlToUint8Array(input: string): Uint8Array {
